@@ -1,0 +1,29 @@
+version: "3.9"
+
+services:
+  face-verification-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      # CPU optimization
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      NUMEXPR_NUM_THREADS: "1"
+      VECLIB_MAXIMUM_THREADS: "1"
+      # Persist InsightFace model cache
+      INSIGHTFACE_HOME: "/home/appuser/.insightface"
+      # App
+      LOG_LEVEL: "INFO"
+      GUNICORN_BIND: "0.0.0.0:8000"
+      # Optionally override workers for your machine
+      # GUNICORN_WORKERS: "2"
+    # Persist InsightFace model cache between runs
+    volumes:
+      - insightface-cache:/home/appuser/.insightface
+
+volumes:
+  insightface-cache:

@@ -1,0 +1,23 @@
+# Persistent cache for InsightFace model downloads.
+#
+# Notes:
+# - This PVC is intended to persist the InsightFace cache directory between pod restarts.
+# - To share a single cache across multiple replicas at the same time, you typically need a
+#   StorageClass that supports ReadWriteMany (RWX).
+# - If your storage only supports ReadWriteOnce (RWO), you can still persist cache per pod
+#   by using a StatefulSet with volumeClaimTemplates (not included here), or run a single replica.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: insightface-cache
+  labels:
+    app: face-verification-api
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      # `buffalo_l` is typically well under 1Gi on disk; bump this if you
+      # add additional packs or your cluster enforces a larger minimum.
+      storage: 1Gi
+  # storageClassName: "standard"  # Optional: set to your cluster's StorageClass

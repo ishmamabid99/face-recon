@@ -1,0 +1,27 @@
+# Face Verification API - NetworkPolicy (internal-only)
+#
+# This policy blocks traffic to the API pods from OTHER namespaces.
+# It still allows traffic from pods within the SAME namespace.
+#
+# Notes:
+# - NetworkPolicy enforcement depends on your cluster's CNI plugin.
+# - Apply this if you want the service to remain "cluster-internal" (no Ingress).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: face-verification-api-internal-only
+  labels:
+    app: face-verification-api
+spec:
+  podSelector:
+    matchLabels:
+      app: face-verification-api
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        # Allow from any pod in the same namespace
+        - podSelector: {}
+      ports:
+        - protocol: TCP
+          port: 8000

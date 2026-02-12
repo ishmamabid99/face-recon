@@ -1,0 +1,17 @@
+{{- if and (eq .Values.modelCache.type "pvc") .Values.modelCache.pvc.enabled (not .Values.modelCache.pvc.existingClaim) -}}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "faceVerificationApi.fullname" . }}-model-cache
+  labels:
+{{ include "faceVerificationApi.labels" . | indent 4 }}
+spec:
+  accessModes:
+{{ toYaml .Values.modelCache.pvc.accessModes | indent 4 }}
+  resources:
+    requests:
+      storage: {{ .Values.modelCache.pvc.size | quote }}
+{{- if .Values.modelCache.pvc.storageClassName }}
+  storageClassName: {{ .Values.modelCache.pvc.storageClassName | quote }}
+{{- end }}
+{{- end }}

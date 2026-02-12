@@ -1,0 +1,35 @@
+# Face Verification API - Ingress (host-based)
+#
+# For local kind usage:
+# - Install ingress-nginx (see README / commands below)
+# - Add an /etc/hosts entry pointing the host to 127.0.0.1
+# - Port-forward the ingress controller (or create a kind cluster with extraPortMappings)
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: face-verification-api
+  labels:
+    app: face-verification-api
+  annotations:
+    # Ensure this matches your ingress controller.
+    # For ingress-nginx, either set ingressClassName below or keep this annotation.
+    kubernetes.io/ingress.class: nginx
+spec:
+  ingressClassName: nginx
+  rules:
+    # Change this to your domain.
+    - host: face-verification.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: face-verification-api
+                port:
+                  number: 80
+  # Optional TLS (uncomment and provide a secret):
+  # tls:
+  #   - hosts:
+  #       - face-verification.local
+  #     secretName: face-verification-tls

@@ -1,0 +1,17 @@
+Face Verification API has been deployed.
+
+Service:
+  Name: {{ include "faceVerificationApi.fullname" . }}
+  Type: {{ .Values.service.type }}
+
+{{- if eq .Values.service.type "LoadBalancer" }}
+Get the external IP:
+  kubectl get svc {{ include "faceVerificationApi.fullname" . }} -w
+{{- end }}
+
+{{- if .Values.ingress.enabled }}
+Ingress hosts:
+{{- range .Values.ingress.hosts }}
+  - {{ .host }}
+{{- end }}
+{{- end }}

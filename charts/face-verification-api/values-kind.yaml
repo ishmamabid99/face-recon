@@ -1,0 +1,31 @@
+# kind-friendly defaults
+replicaCount: 1
+
+image:
+  repository: face-verification-api
+  tag: latest
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+
+ingress:
+  enabled: true
+  className: nginx
+  hosts:
+    - host: face-verification.local
+      paths:
+        - path: /
+          pathType: Prefix
+
+# In kind, use emptyDir cache to avoid RWO PVC scaling constraints
+modelCache:
+  type: emptyDir
+  emptyDir:
+    sizeLimit: 1Gi
+
+hpa:
+  enabled: false
+
+networkPolicy:
+  enabled: false

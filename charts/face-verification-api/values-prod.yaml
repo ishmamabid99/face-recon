@@ -1,0 +1,19 @@
+# Production: higher resources, usually more replicas
+replicaCount: 2
+
+resources:
+  requests:
+    cpu: 500m
+    memory: 512Mi
+  limits:
+    cpu: 1000m
+    memory: 1024Mi
+
+hpa:
+  enabled: false
+
+service:
+  type: LoadBalancer
+
+ingress:
+  enabled: false

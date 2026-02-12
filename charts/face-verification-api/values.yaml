@@ -1,0 +1,89 @@
+replicaCount: 2
+
+image:
+  repository: face-verification-api
+  tag: latest
+  pullPolicy: IfNotPresent
+
+# For private registries (e.g., GHCR private packages), create a pull secret in the
+# target namespace and reference it here.
+# Example:
+# imagePullSecrets:
+#   - name: ghcr-pull
+imagePullSecrets: []
+
+service:
+  type: ClusterIP # ClusterIP | LoadBalancer | NodePort
+  port: 80
+  targetPort: 8000
+  # nodePort: 30080
+
+ingress:
+  enabled: false
+  className: nginx
+  annotations: {}
+  hosts:
+    - host: face-verification.local
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+
+resources:
+  requests:
+    cpu: 500m
+    memory: 512Mi
+  limits:
+    cpu: 1000m
+    memory: 1Gi
+
+probes:
+  # Startup probe prevents liveness from killing the pod while the model is
+  # downloading/initializing on first boot.
+  startup:
+    enabled: true
+    path: /api/v1/health
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 90 # ~15 minutes
+
+env:
+  logLevel: INFO
+  gunicornWorkers: "2"
+  similarityThreshold: "0.45"
+
+  threadLimits:
+    OMP_NUM_THREADS: "1"
+    OPENBLAS_NUM_THREADS: "1"
+    MKL_NUM_THREADS: "1"
+    NUMEXPR_NUM_THREADS: "1"
+    VECLIB_MAXIMUM_THREADS: "1"
+
+modelCache:
+  insightfaceHome: /home/appuser/.insightface
+
+  # Choose ONE of the following cache strategies.
+  # - emptyDir: fast, ephemeral (lost on pod reschedule)
+  # - pvc: persistent cache (RWO typically limits you to 1 replica unless you have RWX)
+  type: emptyDir # emptyDir | pvc
+
+  emptyDir:
+    sizeLimit: 1Gi
+
+  pvc:
+    enabled: false
+    existingClaim: "" # e.g. insightface-cache
+    accessModes: ["ReadWriteOnce"]
+    size: 1Gi
+    storageClassName: "" # e.g. do-block-storage
+
+hpa:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 70
+
+networkPolicy:
+  enabled: false
+  # Allow from same namespace only
+  sameNamespaceOnly: true

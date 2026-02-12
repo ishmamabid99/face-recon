@@ -1,0 +1,24 @@
+{{- if .Values.networkPolicy.enabled -}}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "faceVerificationApi.fullname" . }}
+  labels:
+{{ include "faceVerificationApi.labels" . | indent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+{{ include "faceVerificationApi.selectorLabels" . | indent 6 }}
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+{{- if .Values.networkPolicy.sameNamespaceOnly }}
+        - podSelector: {}
+{{- else }}
+        - namespaceSelector: {}
+{{- end }}
+      ports:
+        - protocol: TCP
+          port: {{ .Values.service.targetPort }}
+{{- end }}

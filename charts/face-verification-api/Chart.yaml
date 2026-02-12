@@ -1,0 +1,6 @@
+apiVersion: v2
+name: face-verification-api
+description: CPU-optimized face verification API (FastAPI + InsightFace + ONNXRuntime)
+type: application
+version: 0.1.0
+appVersion: "1.0.0"

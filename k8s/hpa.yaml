@@ -1,0 +1,26 @@
+# Face Verification API - Horizontal Pod Autoscaler
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: face-verification-api-hpa
+  labels:
+    app: face-verification-api
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: face-verification-api
+  
+  # Replica limits
+  minReplicas: 2
+  maxReplicas: 10
+  
+  # Scaling metrics
+  metrics:
+    # CPU-based scaling
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70

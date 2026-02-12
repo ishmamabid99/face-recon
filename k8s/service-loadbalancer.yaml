@@ -1,0 +1,23 @@
+# Face Verification API - Public Service (LoadBalancer)
+#
+# DigitalOcean Kubernetes (DOKS) recommendation for external access:
+# - Use a Service of type LoadBalancer to get a stable public IP.
+# - This provisions a DigitalOcean Load Balancer and may incur cost.
+#
+# Apply this INSTEAD OF k8s/service.yaml when you need external access.
+apiVersion: v1
+kind: Service
+metadata:
+  name: face-verification-api
+  labels:
+    app: face-verification-api
+spec:
+  type: LoadBalancer
+  externalTrafficPolicy: Cluster
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8000
+      protocol: TCP
+  selector:
+    app: face-verification-api

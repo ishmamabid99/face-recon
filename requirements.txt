@@ -1,0 +1,44 @@
+# Face Verification API Requirements
+# Production-ready CPU-optimized dependencies
+
+# Web Framework
+fastapi==0.109.2
+uvicorn[standard]==0.27.1
+gunicorn==21.2.0
+python-multipart==0.0.9
+
+# Settings Management
+# Keep strict pins for the production target (Python 3.11/3.12).
+# Use newer versions on Python 3.13+ to ensure prebuilt wheels exist.
+pydantic==2.6.1; python_version < '3.13'
+pydantic-settings==2.2.1; python_version < '3.13'
+pydantic>=2.11.0; python_version >= '3.13'
+pydantic-settings>=2.7.0; python_version >= '3.13'
+
+# Face Recognition
+# InsightFace/ONNXRuntime wheel availability lags on very new Python versions.
+# For the production target (Python 3.11), these pins work as expected.
+insightface==0.7.3; python_version < '3.13'
+onnxruntime==1.17.0; python_version < '3.13'
+onnxruntime==1.24.1; python_version >= '3.13'
+
+# Image Processing
+# Python 3.11 container (production target) must use NumPy 1.x because
+# ONNXRuntime/InsightFace wheels are compiled against NumPy 1.x.
+opencv-python-headless==4.9.0.80; python_version < '3.13'
+numpy==1.26.4; python_version < '3.13'
+
+# On very new Python versions, NumPy 2.x wheels are available.
+opencv-python-headless>=4.9.0.80; python_version >= '3.13'
+numpy>=2.0.0; python_version >= '3.13'
+
+# Utilities
+python-dotenv==1.0.1
+
+# Testing
+pytest==8.0.1
+pytest-asyncio==0.23.5
+httpx==0.27.0
+
+# Benchmarking
+locust==2.24.0

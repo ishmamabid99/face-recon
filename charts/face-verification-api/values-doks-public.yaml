@@ -1,0 +1,16 @@
+# DigitalOcean Kubernetes (DOKS) - public exposure via LoadBalancer
+service:
+  type: LoadBalancer
+
+# Usually keep ingress off unless you need host/path routing
+ingress:
+  enabled: false
+
+# Recommended for performance: persistent cache per pod requires StatefulSet;
+# this chart defaults to emptyDir unless you enable pvc.
+modelCache:
+  type: emptyDir
+
+# Optional: you can enable NetworkPolicy if your CNI enforces it
+networkPolicy:
+  enabled: false

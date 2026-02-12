@@ -1,0 +1,102 @@
+# Face Verification API - Kubernetes Deployment (PVC cache)
+#
+# Uses a PersistentVolumeClaim to persist InsightFace downloads across restarts.
+#
+# IMPORTANT:
+# - With a typical ReadWriteOnce (RWO) PVC, you generally cannot mount the same claim
+#   read-write from multiple pods at the same time. If you want replicas>1, use a RWX
+#   StorageClass (e.g., NFS/CEPH) or switch to a StatefulSet with per-pod PVCs.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: face-verification-api
+  labels:
+    app: face-verification-api
+    version: "1.0.0"
+spec:
+  # Keep replicas at 1 unless you have RWX storage.
+  replicas: 1
+  selector:
+    matchLabels:
+      app: face-verification-api
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app: face-verification-api
+        version: "1.0.0"
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+
+      containers:
+        - name: face-verification-api
+          image: face-verification-api:latest
+          imagePullPolicy: IfNotPresent
+
+          ports:
+            - name: http
+              containerPort: 8000
+              protocol: TCP
+
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "512Mi"
+            limits:
+              cpu: "1000m"
+              memory: "1Gi"
+
+          env:
+            - name: OMP_NUM_THREADS
+              value: "1"
+            - name: OPENBLAS_NUM_THREADS
+              value: "1"
+            - name: MKL_NUM_THREADS
+              value: "1"
+            - name: PYTHONUNBUFFERED
+              value: "1"
+            - name: INSIGHTFACE_HOME
+              value: "/home/appuser/.insightface"
+            - name: LOG_LEVEL
+              value: "INFO"
+            - name: GUNICORN_WORKERS
+              value: "2"
+
+          livenessProbe:
+            httpGet:
+              path: /api/v1/health
+              port: http
+            initialDelaySeconds: 60
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 3
+            successThreshold: 1
+
+          readinessProbe:
+            httpGet:
+              path: /api/v1/health
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+            successThreshold: 1
+
+          volumeMounts:
+            - name: model-cache
+              mountPath: /home/appuser/.insightface
+
+      volumes:
+        - name: model-cache
+          persistentVolumeClaim:
+            claimName: insightface-cache
+
+      terminationGracePeriodSeconds: 30

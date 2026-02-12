@@ -1,0 +1,94 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "faceVerificationApi.fullname" . }}
+  labels:
+{{ include "faceVerificationApi.labels" . | indent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+{{ include "faceVerificationApi.selectorLabels" . | indent 6 }}
+  template:
+    metadata:
+      labels:
+{{ include "faceVerificationApi.selectorLabels" . | indent 8 }}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+{{- if .Values.imagePullSecrets }}
+      imagePullSecrets:
+{{ toYaml .Values.imagePullSecrets | indent 8 }}
+{{- end }}
+      containers:
+        - name: {{ include "faceVerificationApi.name" . }}
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.service.targetPort }}
+              protocol: TCP
+          resources:
+{{ toYaml .Values.resources | indent 12 }}
+          env:
+            - name: OMP_NUM_THREADS
+              value: {{ .Values.env.threadLimits.OMP_NUM_THREADS | quote }}
+            - name: OPENBLAS_NUM_THREADS
+              value: {{ .Values.env.threadLimits.OPENBLAS_NUM_THREADS | quote }}
+            - name: MKL_NUM_THREADS
+              value: {{ .Values.env.threadLimits.MKL_NUM_THREADS | quote }}
+            - name: NUMEXPR_NUM_THREADS
+              value: {{ .Values.env.threadLimits.NUMEXPR_NUM_THREADS | quote }}
+            - name: VECLIB_MAXIMUM_THREADS
+              value: {{ .Values.env.threadLimits.VECLIB_MAXIMUM_THREADS | quote }}
+            - name: PYTHONUNBUFFERED
+              value: "1"
+            - name: INSIGHTFACE_HOME
+              value: {{ .Values.modelCache.insightfaceHome | quote }}
+            - name: LOG_LEVEL
+              value: {{ .Values.env.logLevel | quote }}
+            - name: GUNICORN_WORKERS
+              value: {{ .Values.env.gunicornWorkers | quote }}
+            - name: SIMILARITY_THRESHOLD
+              value: {{ .Values.env.similarityThreshold | quote }}
+          livenessProbe:
+            httpGet:
+              path: /api/v1/health
+              port: http
+            initialDelaySeconds: 60
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 3
+{{- if .Values.probes.startup.enabled }}
+          startupProbe:
+            httpGet:
+              path: {{ .Values.probes.startup.path }}
+              port: http
+            periodSeconds: {{ .Values.probes.startup.periodSeconds }}
+            timeoutSeconds: {{ .Values.probes.startup.timeoutSeconds }}
+            failureThreshold: {{ .Values.probes.startup.failureThreshold }}
+{{- end }}
+          readinessProbe:
+            httpGet:
+              path: /api/v1/health
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          volumeMounts:
+            - name: model-cache
+              mountPath: {{ .Values.modelCache.insightfaceHome | quote }}
+      volumes:
+        - name: model-cache
+{{- if eq .Values.modelCache.type "pvc" }}
+          persistentVolumeClaim:
+            claimName: {{ default (printf "%s-model-cache" (include "faceVerificationApi.fullname" .)) .Values.modelCache.pvc.existingClaim }}
+{{- else }}
+          emptyDir:
+            sizeLimit: {{ .Values.modelCache.emptyDir.sizeLimit | quote }}
+{{- end }}
+      terminationGracePeriodSeconds: 30

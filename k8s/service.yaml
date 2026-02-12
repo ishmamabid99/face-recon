@@ -1,0 +1,16 @@
+# Face Verification API - Kubernetes Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: face-verification-api
+  labels:
+    app: face-verification-api
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8000
+      protocol: TCP
+  selector:
+    app: face-verification-api
